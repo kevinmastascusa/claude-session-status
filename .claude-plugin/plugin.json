@@ -1,0 +1,6 @@
+{
+  "name": "session-status",
+  "version": "0.1.0",
+  "description": "A pane beside the chat listing this session's linked Claude sessions: which need you, which are working, and what each last reported.",
+  "types": "./types/index.d.ts"
+}
