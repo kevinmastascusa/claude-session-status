@@ -31,7 +31,7 @@ type Listed = {
 }
 
 /** The app as these tests see it: its session list and its records on disk. */
-function app(on: On) {
+function app(on: On, saved: Record<string, unknown> = {}, saves?: [string, unknown][]) {
   const listed: Listed[] = [
     {
       sessionId: 'local_waiting',
@@ -95,6 +95,16 @@ function app(on: On) {
   }
 
   mock.env(on, { APPDATA: 'C:\\AppData', OS: 'Windows_NT' })
+  if (saves === undefined) mock.store(on, saved)
+  else {
+    // A store that also records each save, for a test that checks what was kept.
+    on('store.get', (_, e) => ({ value: saved[e.key] }))
+    on('store.set', (_, e) => {
+      saved[e.key] = e.value
+      saves.push([e.key, e.value])
+      return { value: undefined }
+    })
+  }
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('command.register', () => ({ value: { command: 'sessions' } }))
   on('ui.open', (_, e) => {
@@ -145,8 +155,18 @@ function app(on: On) {
   return world
 }
 
-test('the pane opens by itself once, when there is something to show', async ($, on) => {
+test('the pane stays closed until asked for', async ($, on) => {
   const world = app(on)
+  await $.session.start({ cwd: 'C:\\', surface: 'desktop', isInteractive: true })
+  await world.clock.advance(1)
+  await world.clock.advance(60_000)
+  expect(world.opens).toEqual([])
+  // It still keeps watch, so a session that needs you is still announced.
+  expect(world.listCalls).toBeGreaterThan(1)
+})
+
+test('switched to open by itself, it opens once, when there is something to show', async ($, on) => {
+  const world = app(on, { autoOpen: true })
   await $.session.start({ cwd: 'C:\\', surface: 'desktop', isInteractive: true })
   await world.clock.advance(1)
   expect(world.opens).toEqual(['session-status'])
@@ -156,8 +176,21 @@ test('the pane opens by itself once, when there is something to show', async ($,
   expect(world.opens).toEqual(['session-status'])
 })
 
-test('a session with no linked sessions keeps the pane closed', async ($, on) => {
-  const world = app(on)
+test('the switch at the foot of the pane keeps the choice', async ($, on) => {
+  const saves: [string, unknown][] = []
+  const world = app(on, {}, saves)
+  await $.session.start({ cwd: 'C:\\', surface: 'desktop', isInteractive: true })
+  await world.clock.advance(1)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect((await ui.find({ key: 'auto-open' }))?.props.label).toBe('Opens by itself: off')
+  await ui.press({ key: 'auto-open' })
+  expect((await ui.find({ key: 'auto-open' }))?.props.label).toBe('Opens by itself: on')
+  expect(saves).toEqual([['autoOpen', true]])
+  await ui.unmount()
+})
+
+test('switched on, a session with no linked sessions still keeps the pane closed', async ($, on) => {
+  const world = app(on, { autoOpen: true })
   world.listed.length = 0
   await $.session.start({ cwd: 'C:\\', surface: 'desktop', isInteractive: true })
   await world.clock.advance(1)

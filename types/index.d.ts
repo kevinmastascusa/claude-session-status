@@ -30,6 +30,8 @@ declare module 'claude-code' {
     'session-status': {
       board: Shaped<Board>
       showOlder: boolean
+      /** Whether the pane opens by itself in a session with linked sessions. */
+      autoOpen: boolean
     }
   }
 }

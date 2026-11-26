@@ -6,7 +6,7 @@ A mod for the Code tab of the Claude desktop app. It adds a **Sessions** pane be
 - **Working:** sessions in the middle of a turn
 - **Recent:** finished sessions, with their latest report and pull request link
 
-The pane refreshes every 20 seconds, shows a notice when a session starts waiting on you or finishes a turn, and opens a session when you click its title. Type `/sessions` to bring the pane back after closing it.
+The pane refreshes every 20 seconds, shows a notice when a session starts waiting on you or finishes a turn, and opens a session when you click its title. Type `/sessions` to open the pane. The switch at its foot, **Opens by itself**, makes it open on its own in every session; it starts off.
 
 ## Install
 
@@ -30,9 +30,9 @@ In the desktop app, where `/plugin` does not run: click + next to the prompt box
 
 - Which sessions exist, which are running, their pull requests and their links come from the desktop app's own session list (its `list_sessions` tool).
 - What each session last reported, and whether it is waiting on you, come from the app's records of your sessions on your own disk. The mod only reads them, and reads one again only after it changes.
-- Nothing is sent anywhere, and the mod writes nothing outside its own pane.
+- Nothing is sent anywhere, and the mod writes nothing but its own **Opens by itself** setting.
 
-The pane opens by itself only in desktop sessions that have linked sessions. In a terminal session the app's session list is not available, so the pane stays closed there.
+With **Opens by itself** on, the pane opens on its own only in desktop sessions that have linked sessions. In a terminal session the app's session list is not available, so it never opens on its own there. The notices about sessions that need you come either way.
 
 The session records are the app's own internal files, so an app update may change them. If it does, the pane shows less detail rather than failing.
 

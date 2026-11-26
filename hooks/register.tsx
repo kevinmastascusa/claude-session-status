@@ -32,6 +32,9 @@ const board = atom(
   { shape: 'board-1' },
 )
 const showOlder = atom({ plugin: 'session-status', key: 'showOlder' } as const, false)
+// Off until the person turns it on with the switch at the pane's foot; the
+// choice is kept in the store, so it holds in every session.
+const autoOpen = atom({ plugin: 'session-status', key: 'autoOpen' } as const, false)
 
 /** One row of the app's session list, as its list_sessions tool answers. */
 type ListedSession = {
@@ -289,11 +292,20 @@ function refresh($: EngineInterface): Promise<boolean> {
   return refreshing
 }
 
-/** Opens the pane unasked once per load, and only with sessions to show. */
+/** Opens the pane unasked once per load, only where the person turned that on, and only with sessions to show. */
 function openUnasked($: EngineInterface): void {
   if (hasOpened || lastCount === 0) return
-  hasOpened = true
-  void $.ui.open({ id: PANE, title: TITLE })
+  void read($, autoOpen).then(isAuto => {
+    if (!isAuto || hasOpened) return
+    hasOpened = true
+    void $.ui.open({ id: PANE, title: TITLE })
+  })
+}
+
+async function toggleAutoOpen($: EngineInterface): Promise<void> {
+  const isAuto = !(await read($, autoOpen))
+  await update($, autoOpen, () => isAuto)
+  await $.store.set('autoOpen', isAuto)
 }
 
 /** The first look, then one every REFRESH_MS once the app's list answers. */
@@ -334,6 +346,7 @@ export const register: Register = on => {
     } catch {
       // The pane still works without the command.
     }
+    if ((await $.store.get('autoOpen')) === true) await update($, autoOpen, () => true)
     $.clock.after(1, () => void start($, 0))
 
     return next(e)
@@ -351,6 +364,7 @@ export const register: Register = on => {
     const { Box, Text, Button, Link } = $.ui.resolve(e)
     const current = await read($, board)
     const isOlderShown = await read($, showOlder)
+    const isAutoOpen = await read($, autoOpen)
     const byRecent = (a: SessionRow, b: SessionRow) => b.lastActivityAt - a.lastActivityAt
     const needs = current.rows.filter(row => row.state === 'needs').sort(byRecent)
     const working = current.rows.filter(row => row.state === 'working').sort(byRecent)
@@ -450,6 +464,15 @@ export const register: Register = on => {
             {isOlderShown && older.map(sessionRow)}
           </Box>
         )}
+        <Box flexDirection="row" marginTop={1}>
+          <Button
+            key="auto-open"
+            plain
+            dimColor
+            label={isAutoOpen ? 'Opens by itself: on' : 'Opens by itself: off'}
+            onPress={() => toggleAutoOpen($)}
+          />
+        </Box>
       </Box>
     )
   })
