@@ -36,4 +36,4 @@ The pane opens by itself only in desktop sessions that have linked sessions. In 
 
 The session records are the app's own internal files, so an app update may change them. If it does, the pane shows less detail rather than failing.
 
-Built and tested on Windows with Claude Code 2.1.330. The macOS and Linux record paths are included but untested.
+Tested on Windows, running in Claude Code 2.1.330. The macOS and Linux record paths are included but untested.
